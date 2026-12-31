@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The wash on screen</title>
+<style>
+:root{--ink:#1d2a33;--soft:#5a6872;--line:#cfd8dd;--bg:#f4f7f8;--card:#fff;--blue:#0f5f7d;--pale:#e3f0f4;--red:#a8321f;--yellow:#fff3b8}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--blue);color:#fff;padding:14px 20px}h1{font-size:24px;margin:0}header p{margin:4px 0 0;max-width:80ch}
+main{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:18px;padding:18px;max-width:1360px;margin:auto}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}h2{font-size:19px;margin:0 0 6px}h3{font-size:16px;margin:16px 0 6px}p{margin:6px 0}
+button,select,input{font:inherit;color:inherit;border:1px solid #9fb0b9;border-radius:6px;background:#fff;padding:5px 8px;max-width:100%}button{cursor:pointer}button.go{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;padding:7px 16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e39a20;outline-offset:1px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.step{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:6px;padding:8px 10px;margin:8px 0;display:grid;gap:5px}.step select{width:100%}.step .r{display:grid;grid-template-columns:78px 1fr;gap:6px;align-items:center}.step .c{display:flex;gap:6px}.step input{width:74px}.step .h{display:flex;justify-content:space-between;align-items:center;gap:6px}.step .h button{padding:1px 9px}
+.small{font-size:14px;color:var(--soft)}.f{display:grid;grid-template-columns:130px 1fr;gap:7px 10px;align-items:center;margin:8px 0}.f input[type=number]{width:80px}.f input[type=text]{width:100%}
+.res{background:var(--pale);border-radius:8px;padding:10px 12px;margin:10px 0}.res.bad{background:#f9e4df}.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}th{background:#eef2f4}
+svg{width:100%;height:auto;display:block;background:#eaf3f6;border-radius:8px}input[type=range]{width:100%;padding:0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}[hidden]{display:none!important}
+.now{font-variant-numeric:tabular-nums}
+select{min-width:0}
+@media(max-width:900px){.f>*{min-width:0}.f{grid-template-columns:minmax(0,1fr)!important}main{grid-template-columns:minmax(0,1fr);padding:10px}.f{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>The wash on screen</h1><p>The door follows the steps on this page, from top to bottom, ten times each second. Change the steps, and the door does something else.</p></header>
+<main>
+<section><h2>The steps</h2>
+<div class="tabs" id="sets"></div>
+<p class="small">While the stage is Open or In the doorway, the door goes up, or stays up. While it is Closing or Shut, the door goes down, or stays down. The page looks for the first step that fits the stage and is true. Then it goes to the next stage.</p>
+<div id="steps"></div>
+<div class="row"><button id="add">Add a step</button><button id="back">Put back today's steps</button><button id="copyS">Copy these steps as text</button></div>
+<p class="small">The soft edge is not in the steps. When it feels something, the door goes all the way up, and the stage is In the doorway again.</p>
+<p class="small"><b>What this page copies:</b> the door, the two beams, and vehicles as simple boxes that drive evenly. <b>What it leaves out:</b> people on foot, dirt on a beam, wind, and the real door with its motor.</p>
+</section>
+<section>
+<div class="tabs"><button id="tB" aria-pressed="true">Test bench</button><button id="tH" aria-pressed="false">The busy half hour (part 3)</button></div>
+<div id="bench"><h2>Test bench</h2>
+<div class="f"><label for="v">What drives in</label><select id="v"></select>
+<label for="sp">How fast</label><select id="sp"><option value="0.3">Very slowly, 0.3 metres a second</option><option value="0.6" selected>Slowly, 0.6 metres a second</option><option value="0.8">As most people do, 0.8 metres a second</option><option value="1.2">Fast, 1.2 metres a second</option></select>
+<label for="dr">What the driver does</label><select id="dr"><option value="on">Drives to the washing place without a stop</option><option value="stop">Stops on the way, then drives on</option><option value="back">Changes his mind and drives back out</option></select>
+<span class="so">Where and how long</span><span class="so row" style="margin:0">Front <input type="number" id="sx" min="0.5" max="9" step="0.1" value="2" aria-label="metres past the door"> metres past the door, for <input type="number" id="ss" min="1" max="600" value="10" aria-label="seconds"> seconds</span>
+<label for="fo">Who comes behind</label><select id="fo"><option value="">Nobody</option><option value="1">A second car follows close, then sees its mistake and backs out</option></select></div>
+<div class="row"><button class="go" id="play">Play</button><span class="small" id="which"></span></div>
+<svg id="pic" viewBox="-8 -4.2 26 5.4" role="img" aria-label="The wash from the side"></svg>
+<input type="range" id="time" min="0" max="0" value="0" aria-label="Time"><div class="row now"><button id="run">Start or stop the film</button><span id="now">Press Play.</span></div>
+<div id="out" aria-live="polite"></div>
+<h3>My tests</h3><p class="small">Choose above what drives in. Write what should happen, before you play it. Then keep the test. One button plays all of them, once with today's steps and once with yours.</p>
+<div class="f"><label for="ex">What should happen</label><input type="text" id="ex" maxlength="160"></div>
+<div class="row"><button id="keep">Keep this test</button><button class="go" id="all">Play all my tests</button><button id="copyT">Copy my tests as text</button></div><p id="tm" class="small" aria-live="polite"></p>
+<div class="wide" id="tests"></div>
+<details><summary>What happened, change by change</summary><div class="wide" id="log"></div></details></div>
+<div id="half" hidden><h2>The busy half hour</h2><p>Twelve vehicles on a warm Saturday. One arrives every 145 seconds. The yard has room for three that wait. A fourth one stands in the street.</p>
+<div class="row"><label for="s11">Number 11 stops for</label><input type="number" id="s11" min="0" max="600" value="40" style="width:80px"> seconds <button class="go" id="go12">Play the twelve</button></div>
+<div id="sum" aria-live="polite"></div><div class="wide" id="tab12"></div>
+<h3>My runs</h3><div class="wide" id="runs"></div><div class="row"><button id="copyR">Copy my runs as text</button><button id="clr">Empty the list</button></div></div>
+</section></main>
+<script>
+//ENGINE
+const UP=2.8,V=.7,PLACE=9.5,WASH=120,DT=.1;
+const STAGE={open:'Open',doorway:'In the doorway',closing:'Closing',shut:'Shut'};
+const SIG={doorCov:'the door beam is covered',doorClr:'the door beam is clear',doorClrFor:'the door beam has been clear for this many seconds:',placeCov:'the place beam is covered',placeClr:'the place beam is clear',placeCovFor:'the place beam has been covered for this many seconds:',doorUp:'the door is fully up',doorDown:'the door is fully down',lasts:'this stage has lasted this many seconds:',empty:'the hall is empty'};
+const st=(s,to,j,...c)=>({s,to,j,c:c.map(x=>Array.isArray(x)?{k:x[0],n:x[1]}:{k:x})});
+const TODAY=()=>[st('open','doorway','','doorCov'),st('doorway','closing','','doorClr'),st('closing','shut','','doorDown'),st('shut','open','','empty')];
+const car=(l=4.5,h=1.5)=>[[0,l,h,'car']],rig=(l=4.5,g=.8,t=3,h=1.3)=>[[0,l,1.5,'car'],[l,l+g,.45,'bar'],[l+g,l+g+t,h,'trailer']];
+const veh=(name,parts,v=.8,o={})=>({name,parts,v,...o});
+const DAY=s=>[veh('A car',car()),veh('A van',car(5.9,2.2)),veh('A car with the canoe trailer',rig(),.6),veh('A small car',car(4.1)),veh('A car that drives very slowly',car(),.3),veh('A car with a trailer, very slowly',rig(4.3,.9,2.6,1.4),.3),veh('A car',car(4.7)),veh('A car. A second car follows it in, then backs out',car(),.8,{tail:5.5}),veh('A small car',car(4.2)),veh('A car with a trailer. The driver changes his mind and drives back out',rig(),.8,{back:3}),veh('A car with a trailer. It stops halfway',rig(4.4,.8,2.8),.7,s>0?{stop:[4.8,s]}:{}),veh('A car',car())];
+function at(vs,x0){let h=0,n='';for(const [nose,parts,who] of vs)for(const [a,b,z,w] of parts)if(nose-b<x0&&x0<=nose-a&&z>h){h=z;n=who||w}return [h,n]}
+function simulate(steps,day,every,keep){
+ let t=0,door=UP,stage='open',since=0,clear=0,cov=0,rise=false,cur=null,q=[],next=0,most=0,why='',idle=0,after=0;
+ const R=day.map(()=>({touch:null,washed:false,left:false,wait:0,down:null,shut:null,again:0})),F=[],L=[];let last='';
+ const say=(D,P,x)=>{const k=[D,P,stage,x].join();if(keep&&(k!==last||x)){L.push([t,D,P,x?R[cur.i].last:door,stage,x]);last=k}};
+ while(next<day.length||q.length||cur||(keep&&after<6)){
+  if(next>=day.length&&!q.length&&!cur)after+=DT;
+  while(next<day.length&&next*every<=t+1e-9)q.push(next++);
+  most=Math.max(most,q.length);
+  if(!cur&&q.length&&door>=UP&&stage!=='closing'&&stage!=='shut'){const i=q.shift();cur={i,d:day[i],x:-.5,ph:'in',hold:0,stopped:false,wash:0,fol:null};R[i].wait=t-i*every;idle=0}
+  if(!cur&&q.length){idle+=DT;if(idle>900){why='door';break}}
+  const vs=[];
+  if(cur){const c=cur,d=c.d,Len=d.parts[d.parts.length-1][1];
+   if(c.ph==='in'){
+    if(d.stop&&!c.stopped&&c.x>=d.stop[0]){c.hold+=DT;if(c.hold>=d.stop[1]){c.stopped=true;c.hold=0}}else c.x+=d.v*DT;
+    if(d.back!=null&&!c.stopped&&c.x>=8.6){c.hold+=DT;c.x=8.6;if(c.hold>=d.back&&door>=2)c.ph='back';else if(c.hold>=d.back+5)c.stopped=true}
+    else if(c.x>=PLACE){c.x=PLACE;c.ph='place';c.hold=0}
+   }else if(c.ph==='place'){c.hold+=DT;if(door<=0){c.wash+=DT;if(c.wash>=WASH){R[c.i].washed=true;c.ph='out'}}else if(c.hold>300)c.ph='out'}
+   else if(c.ph==='back')c.x-=1*DT;else c.x+=1*DT;
+   vs.push([c.x,d.parts]);
+   if(d.tail){if(!c.fol&&(c.ph==='in'||c.ph==='place'))c.fol=[c.x-Len-d.tail,0,'in'];const f=c.fol;
+    if(f&&f[2]==='in'){const nx=c.ph==='in'?c.x-Len-d.tail:f[0]+d.v*DT;
+     if(nx>-.5&&f[0]<=-.5&&(door<UP||stage==='closing'))f[2]='gone';else if(f[0]>=1){f[1]+=DT;if(f[1]>10)f[2]='back'}else f[0]=nx}
+    else if(f&&f[2]==='back'){f[0]-=.8*DT;if(f[0]<-.5)f[2]='gone'}
+    if(f&&f[2]!=='gone')vs.push([f[0],[[0,4.2,1.5,'second car']],'second car'])}}
+  const [h,n]=at(vs,0),D=h>.6,P=at(vs,PLACE-.05)[0]>.6;clear=D?0:clear+DT;cov=P?cov+DT:0;since+=DT;let note='';
+  if(h&&door<h&&(stage==='closing'||stage==='shut')){if(cur&&!R[cur.i].touch)R[cur.i].touch=[t,door,n];note='The soft edge feels the '+n;if(cur)R[cur.i].last=door;stage='doorway';since=0;clear=0;rise=true}
+  else if(rise){if(door>=UP)rise=false}
+  else{const S={doorCov:D,doorClr:!D,placeCov:P,placeClr:!P,doorUp:door>=UP,doorDown:door<=0,empty:!cur};
+   const ok=c=>c.k==='doorClrFor'?!D&&clear>=c.n-1e-6:c.k==='placeCovFor'?P&&cov>=c.n-1e-6:c.k==='lasts'?since>=c.n-1e-6:S[c.k];
+   const s=steps.find(s=>s.s===stage&&(s.j==='or'?s.c.some(ok):s.c.every(ok)));
+   if(s&&s.to!==stage){if(cur){const r=R[cur.i];if(s.to==='closing'&&r.down==null)r.down=t;if(stage==='closing'&&s.to!=='shut')r.again++}stage=s.to;since=0}}
+  door=stage==='closing'||stage==='shut'?Math.max(0,door-V*DT):Math.min(UP,door+V*DT);if(door<1e-9)door=0;if(door>UP-1e-9)door=UP;
+  if(cur&&door<=0&&R[cur.i].shut==null)R[cur.i].shut=t;
+  if(keep){F.push([t,note?R[cur.i].last:door,stage,D,P,cur?cur.x:null,cur&&cur.fol&&cur.fol[2]!=='gone'?cur.fol[0]:null,note]);say(D,P,note)}
+  if(cur){const Len=cur.d.parts[cur.d.parts.length-1][1];if(cur.ph==='out'&&cur.x>PLACE+Len+1||cur.ph==='back'&&cur.x<-1.5){R[cur.i].left=cur.ph;cur=null}}
+  t+=DT;if(t>20000){why='time';break}
+ }
+ const good=r=>!r.touch&&(r.washed||r.left==='back');
+ return {R,F,L,most,why,pass:R.filter(good).length,good,touched:R.map((r,i)=>r.touch?i+1:0).filter(Boolean),dry:R.map((r,i)=>r.washed||r.left==='back'?0:i+1).filter(Boolean),avg:Math.round(R.reduce((a,r)=>a+r.wait,0)/R.length)};
+}
+const condText=c=>SIG[c.k].replace('this many seconds:',(c.n||0)+' seconds');
+const stepText=(s,i)=>`${i+1}. While the stage is ${STAGE[s.s]}: if ${s.c.map(condText).join(s.j==='or'?' OR ':' AND ')}, go to ${STAGE[s.to]}.`;
+const brief=r=>(r.touch?`touched the ${r.touch[2]} at ${r.touch[0].toFixed(1)} s`:'no touch'+(r.down==null?', never closes':`, closing from ${r.down.toFixed(1)} s`)+(r.again?', goes up again':''))+(r.washed?', washed.':r.left==='back'?', drove out.':', not washed.');
+//PAGE
+const $=x=>document.getElementById(x),esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),f1=x=>x.toFixed(1);
+const VEH={car:['A car, 4.5 metres long',()=>car()],van:['A van, 5.9 metres long and 2.2 metres high',()=>car(5.9,2.2)],rig:['The car with the canoe trailer from Saturday, 8.3 metres long',()=>rig()],long:['A car with a very long trailer, 10.1 metres, longer than the hall has room for',()=>rig(4.9,1,4.2,1.8)]};
+let M={set:'A',sets:{A:TODAY(),B:TODAY()},tests:[],runs:[]};
+try{const o=JSON.parse(localStorage.getItem('wash1'));if(o&&o.sets&&o.sets.A&&o.sets.B&&o.tests&&o.runs)M=o}catch(e){}
+const save=()=>{try{localStorage.setItem('wash1',JSON.stringify(M))}catch(e){}},steps=()=>M.sets[M.set];
+const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t.replace('this many seconds:','... seconds')}</option>`).join('');
+function drawSteps(){
+ $('sets').innerHTML=['A','B'].map(k=>`<button data-set="${k}" aria-pressed="${k===M.set}">Steps ${k}</button>`).join('');
+ $('steps').innerHTML=steps().map((s,i)=>{const cond=(c,j)=>`<span class="c"><select data-i="${i}" data-f="k${j}" aria-label="Step ${i+1}, condition ${j+1}">${opt(SIG,c.k)}</select>${/For|lasts/.test(c.k)?`<input type="number" min="0" max="600" step="0.5" value="${c.n||0}" data-i="${i}" data-f="n${j}" aria-label="seconds">`:''}</span>`;
+  return `<div class="step"><div class="h"><b>Step ${i+1}</b><span><button data-i="${i}" data-f="up" aria-label="Move step ${i+1} up">&uarr;</button> <button data-i="${i}" data-f="dn" aria-label="Move step ${i+1} down">&darr;</button> <button data-i="${i}" data-f="rm">Remove</button></span></div>
+  <div class="r"><span>Stage</span><select data-i="${i}" data-f="s" aria-label="Step ${i+1}, stage">${opt(STAGE,s.s)}</select></div><div class="r"><span>If</span>${cond(s.c[0],0)}</div>
+  <div class="r"><select data-i="${i}" data-f="j" aria-label="Step ${i+1}, and or or">${opt({'':'...',and:'and',or:'or'},s.j)}</select>${s.j?cond(s.c[1],1):'<span class="small">nothing more</span>'}</div>
+  <div class="r"><span>Go to</span><select data-i="${i}" data-f="to" aria-label="Step ${i+1}, next stage">${opt(STAGE,s.to)}</select></div></div>`}).join('')||'<p>There are no steps. The door does nothing.</p>'}
+$('sets').onclick=e=>{if(e.target.dataset.set){M.set=e.target.dataset.set;save();drawSteps()}};
+$('steps').onchange=e=>{const {i,f}=e.target.dataset;if(!f)return;const s=steps()[i],v=e.target.value;
+ if(f==='s'||f==='to')s[f]=v;else if(f==='j'){s.j=v;if(v&&!s.c[1])s.c.push({k:'doorCov'});if(!v)s.c.length=1}else if(f[0]==='k')s.c[f[1]]={k:v,n:/For|lasts/.test(v)?5:undefined};else s.c[f[1]].n=Math.min(600,Math.max(0,+v||0));save();drawSteps()};
+$('steps').onclick=e=>{const {i,f}=e.target.dataset,a=steps(),k=+i;if(f==='rm')a.splice(k,1);else if(f==='up'&&k)a.splice(k-1,0,a.splice(k,1)[0]);else if(f==='dn'&&k<a.length-1)a.splice(k+1,0,a.splice(k,1)[0]);else return;save();drawSteps()};
+$('add').onclick=()=>{if(steps().length<10){steps().push(st('open','open','','doorCov'));save();drawSteps()}};
+$('back').onclick=()=>{M.sets[M.set]=TODAY();save();drawSteps()};
+function copy(b,t){const old=b.dataset.t||(b.dataset.t=b.textContent),done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent=old,1500)};
+ const hand=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove();done()};navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(done,hand):hand()}
+$('copyS').onclick=e=>copy(e.target,steps().map(stepText).join('\n'));
+$('v').innerHTML=Object.entries(VEH).map(([k,x])=>`<option value="${k}">${x[0]}</option>`).join('');
+const form=()=>({v:$('v').value,sp:+$('sp').value,dr:$('dr').value,sx:Math.min(9,Math.max(.5,+$('sx').value||.5)),ss:Math.min(600,Math.max(1,+$('ss').value||1)),fo:$('fo').value});
+const build=c=>veh('',VEH[c.v][1](),c.sp,{...(c.dr==='stop'?{stop:[c.sx,c.ss]}:c.dr==='back'?{back:3}:{}),...(c.fo?{tail:5.5}:{})});
+const words=c=>`${VEH[c.v][0].replace(/,.*| from Saturday.*/,'')}, ${c.sp} metres a second${c.dr==='stop'?`, stops ${c.ss} seconds with its front ${c.sx} metres past the door`:c.dr==='back'?', drives back out':''}${c.fo?', a second car follows it in and backs out':''}`;
+const so=()=>document.querySelectorAll('.so').forEach(x=>x.hidden=$('dr').value!=='stop');$('dr').onchange=so;so();
+function tell(r,v){const o=[];o.push(r.touch?`<b>The door touched the ${r.touch[2]}</b> after ${f1(r.touch[0])} seconds, at a height of ${r.touch[1].toFixed(2)} metres.`:'<b>The door touched nothing.</b>');
+ o.push(r.down==null?'The door never began to come down.':`The door began to come down after ${f1(r.down)} seconds.`+(r.shut==null?' It was never fully down.':''));
+ if(r.again)o.push(`It turned round and went up again ${r.again} ${r.again===1?'time':'times'}.`);
+ o.push(r.washed?'The vehicle was washed.':r.left==='back'?'The vehicle drove back out.':'The vehicle was not washed. The driver waited five minutes and drove away.');return o.join(' ')}
+let film=null,tick=null;
+function show(k){if(!film)return;const [t,door,stage,D,P,x,fx,note]=film.F[k];$('time').value=k;const g=[];
+ const box=(n,parts)=>parts.forEach(([a,b,h,w])=>{const X=n-b,W=b-a;if(w==='bar'){g.push(`<rect x="${X}" y="${-h}" width="${W}" height=".1" fill="#333"/>`);return}
+  g.push(w==='trailer'?`<rect x="${X}" y="-.75" width="${W}" height=".35" rx=".05" fill="#6b7780"/><rect x="${X}" y="${-h}" width="${W}" height="${h-.8}" rx=".22" fill="#c0692b"/>`:h>2?`<rect x="${X}" y="${-h}" width="${W}" height="${h-.3}" rx=".25" fill="#3d7a56"/>`:`<rect x="${X}" y="-.95" width="${W}" height=".65" rx=".2" fill="${w==='car'?'#2f6da3':'#8a5a9c'}"/><rect x="${X+W*.2}" y="${-h}" width="${W*.5}" height="${h-.9}" rx=".2" fill="${w==='car'?'#2f6da3':'#8a5a9c'}"/>`);
+  for(const c of w==='trailer'?[.5]:[.2,.8])g.push(`<circle cx="${X+W*c}" cy="-.3" r=".3" fill="#222"/>`)});
+ g.push('<rect x="-8" y="0" width="26" height="1.2" fill="#b9c4c9"/><rect x="0" y="-3.7" width="17.9" height=".25" fill="#5a6872"/><rect x="-.12" y="-3.7" width=".3" height=".9" fill="#5a6872"/>');
+ if(x!=null)box(x,film.parts);if(fx!=null)box(fx,[[0,4.2,1.5,'second']]);
+ g.push(`<rect x="-.08" y="${-UP}" width=".2" height="${UP-door}" fill="#a8321f"/><rect x="-.12" y="${-door-.1}" width=".28" height=".12" fill="#222"/>`);
+ for(const [p,on] of [[0,D],[PLACE,P]])g.push(`<circle cx="${p}" cy="-.6" r=".17" fill="${on?'#e39a20':'#fff'}" stroke="#222" stroke-width=".06"/>`);
+ g.push('<text x="0" y=".75" font-size=".6" text-anchor="middle">door beam</text><text x="9.5" y=".75" font-size=".6" text-anchor="middle">place beam</text><text x="-7.8" y="-3.4" font-size=".6">yard</text><text x="4" y="-2.7" font-size=".6">hall</text>');
+ $('pic').innerHTML=g.join('');$('now').textContent=`${f1(t)} s. Stage: ${STAGE[stage]}. Door: ${door.toFixed(2)} m. Door beam: ${D?'covered':'clear'}. Place beam: ${P?'covered':'clear'}.${note?' '+note+'.':''}`}
+const stop=()=>{clearInterval(tick);tick=null};
+function start(){if(!film)return;stop();let k=+$('time').value;if(k>=film.F.length-1)k=0;tick=setInterval(()=>{const f=film.F[k],a=film.F[Math.max(0,k-20)];const still=a[1]===f[1]&&a[5]===f[5]&&a[6]===f[6]&&k>20;k=Math.min(film.F.length-1,k+(still?25:1));show(k);if(k>=film.F.length-1)stop()},100)}
+$('run').onclick=()=>tick?stop():start();$('time').oninput=e=>{stop();show(+e.target.value)};
+function bench(v,name){const o=simulate(steps(),[v],1,true);film={F:o.F,parts:v.parts};$('time').max=o.F.length-1;$('time').value=0;$('which').textContent=name+' Steps '+M.set+'. The film is faster when nothing moves.';
+ $('out').innerHTML=`<div class="res${o.R[0].touch?' bad':''}">${tell(o.R[0])}</div>`;
+ $('log').innerHTML='<table><tr><th>Second</th><th>Door beam</th><th>Place beam</th><th>Door, metres</th><th>Stage</th><th></th></tr>'+o.L.slice(0,60).map(([t,D,P,h,s,x])=>`<tr><td>${f1(t)}</td><td>${D?'covered':'clear'}</td><td>${P?'covered':'clear'}</td><td>${h.toFixed(2)}</td><td>${STAGE[s]}</td><td>${x}</td></tr>`).join('')+'</table>'+(o.L.length>60?'<p class="small">Only the first 60 changes are shown.</p>':'');show(0);start()}
+$('play').onclick=()=>bench(build(form()),'');
+const one=(s,c)=>simulate(s,[build(c)],1,false).R[0],short=r=>tell(r).replace(/<\/?b>/g,'');
+function drawTests(){$('tests').innerHTML=M.tests.length?'<table><tr><th></th><th>What drives in</th><th>What should happen</th><th>With today\'s steps</th><th>With my steps</th><th></th></tr>'+M.tests.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(words(x.c))}</td><td>${esc(x.ex)}</td><td>${x.a||''}</td><td>${x.b?'Steps '+x.set+': '+x.b:''}</td><td><button data-rm="${i}" aria-label="Remove test ${i+1}">Remove</button></td></tr>`).join('')+'</table>':''}
+$('keep').onclick=()=>{const ex=$('ex').value.trim();if(!ex){$('tm').textContent='First write what should happen.';$('ex').focus();return}if(M.tests.length>=10){$('tm').textContent='Ten tests are enough. Remove one first.';return}M.tests.push({c:form(),ex});$('ex').value='';$('tm').textContent=`Test ${M.tests.length} is kept.`;save();drawTests()};
+$('all').onclick=()=>{if(!M.tests.length){$('tm').textContent='There are no tests yet.';return}M.tests.forEach(x=>{const a=one(TODAY(),x.c),b=one(steps(),x.c);x.a=short(a);x.b=short(b);x.sa=brief(a);x.sb=brief(b);x.set=M.set});$('tm').textContent='Played. The page says what happened. You say if that is what should happen.';save();drawTests()};
+$('tests').onclick=e=>{if(e.target.dataset.rm){M.tests.splice(+e.target.dataset.rm,1);save();drawTests()}};
+$('copyT').onclick=e=>copy(e.target,M.tests.map((x,i)=>`${i+1}. ${words(x.c)}. Should: ${x.ex.replace(/\.$/,'')}. Today: ${x.sa||'not played.'} Mine: ${x.sb||'not played.'}`).join('\n'));
+const tab=h=>{$('bench').hidden=h;$('half').hidden=!h;$('tB').setAttribute('aria-pressed',!h);$('tH').setAttribute('aria-pressed',h)};$('tB').onclick=()=>tab(false);$('tH').onclick=()=>tab(true);
+let day=[];
+$('go12').onclick=()=>{const s=Math.min(600,Math.max(0,+$('s11').value||0));$('s11').value=s;day=DAY(s);const o=simulate(steps(),day,145,false),L=a=>a.length?a.join(', '):'none';
+ const why=o.why?' The door did not open again, so the others could not come in.':o.dry.length>5&&!o.R.some(r=>r.washed)?' The door never stayed down, so nobody was washed.':'';
+ M.runs.push({n:M.runs.length?M.runs[M.runs.length-1].n+1:1,set:M.set,s,pass:o.pass,t:L(o.touched),d:L(o.dry),most:o.why?'the door stayed shut':o.most,avg:o.why?'':o.avg});if(M.runs.length>60)M.runs.splice(1,1);save();
+ $('sum').innerHTML=`<div class="res${o.pass<12?' bad':''}"><b>${o.pass} of 12 passed.</b> Passed means: the door did not touch it, and it was washed or drove back out.${why}${o.why?'':` At most ${o.most} waited at the same time${o.most>3?', so at least one stood in the street':''}. On average over the twelve, a vehicle waited ${o.avg} seconds before it could drive in.`}</div>`;
+ $('tab12').innerHTML='<table><tr><th></th><th>What drives in</th><th>Touched</th><th>Washed</th><th>Waited, seconds</th><th></th></tr>'+day.map((d,i)=>{const r=o.R[i],gone=!r.left&&!r.washed;return `<tr><td>${i+1}</td><td>${d.name}</td><td>${r.touch?'<b>yes, the '+r.touch[2]+'</b>':gone?'':'no'}</td><td>${r.washed?'yes':r.left==='back'?'drove back out':'<b>no</b>'}</td><td>${gone?'':Math.round(r.wait)}</td><td><button data-w="${i}" aria-label="Watch number ${i+1} alone">Watch</button></td></tr>`}).join('')+'</table>';drawRuns()};
+$('tab12').onclick=e=>{if(e.target.dataset.w){const i=+e.target.dataset.w;tab(false);bench(day[i],'Number '+(i+1)+' of the half hour, alone. The choices above are not used for this film.');$('play').scrollIntoView()}};
+function drawRuns(){$('runs').innerHTML=M.runs.length?'<table><tr><th>Run</th><th>Steps</th><th>Number 11 stops, seconds</th><th>Passed, of 12</th><th>Touched</th><th>Not washed</th><th>Most waiting</th><th>Average wait, seconds</th></tr>'+M.runs.map(r=>`<tr><td>${r.n}</td><td>${r.set}</td><td>${r.s}</td><td>${r.pass}</td><td>${r.t}</td><td>${r.d}</td><td>${r.most}</td><td>${r.avg}</td></tr>`).join('')+'</table>':'<p class="small">Nothing yet.</p>'}
+$('copyR').onclick=e=>copy(e.target,M.runs.map(r=>`Run ${r.n}, steps ${r.set}, number 11 stops ${r.s} s: ${r.pass} of 12 passed, touched: ${r.t}, not washed: ${r.d}, most waiting: ${r.most}, average wait: ${r.avg} s`).join('\n'));
+$('clr').onclick=()=>{M.runs=[];save();drawRuns()};
+drawSteps();drawTests();drawRuns();
+</script></body></html>
